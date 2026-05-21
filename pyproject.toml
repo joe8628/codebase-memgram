@@ -1,0 +1,27 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "memgram"
+version = "0.1.0"
+description = "Per-project AI agent memory layer — SQLite + FTS5 + vectors + graph"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=1.0.0",
+    "sentence-transformers>=3.0.0",
+    "sqlite-vec>=0.1.0",
+]
+
+[project.scripts]
+memgram-mcp = "memgram.mcp.server:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/memgram"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+src = ["src"]
+line-length = 100

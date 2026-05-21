@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+.env
+
+# memgram data — keep memory DBs local, don't commit
+.memgram/
+
+# Tools
+.ruff_cache/
+.pytest_cache/
