@@ -55,6 +55,17 @@ def test_invalidate_edge_removes_from_traversal(conn):
     assert not any(r["memory_id"] == b for r in related)
 
 
+def test_add_edge_twice_same_pair_supersedes(conn):
+    a = store_memory(conn, "memory A")
+    b = store_memory(conn, "memory B")
+    add_edge(conn, a, b, weight=0.9, edge_type="semantic")
+    add_edge(conn, a, b, weight=0.5, edge_type="semantic")  # would fail with table-level UNIQUE
+
+    related = get_related(conn, a, depth=1)
+    weights = [r["edge_weight"] for r in related if r["memory_id"] == b]
+    assert weights == [0.5]
+
+
 def test_graph_stats(conn):
     a = store_memory(conn, "memory A")
     b = store_memory(conn, "memory B")

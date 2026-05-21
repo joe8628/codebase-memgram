@@ -12,9 +12,9 @@ import mcp.types as types
 from mcp.server import Server
 from mcp.server.stdio import stdio_server
 
-from ..core.graph import add_edge, get_graph_stats, get_related
+from ..core.graph import add_edge, get_graph_stats, get_related, invalidate_edge
 from ..core.search import hybrid_search
-from ..core.store import get_memory_history, invalidate_memory, store_memory
+from ..core.store import get_memory_history, invalidate_memory, store_memory, update_memory
 from ..db import open_db
 
 app = Server("memgram")
@@ -119,6 +119,43 @@ async def list_tools() -> list[types.Tool]:
             },
         ),
         types.Tool(
+            name="update_memory",
+            description="Update the content of an existing memory, superseding the current version.",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "memory_id": {"type": "string"},
+                    "content": {"type": "string", "description": "New memory content"},
+                    "memory_type": {
+                        "type": "string",
+                        "enum": ["episodic", "semantic", "procedural"],
+                    },
+                    "tags": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                    },
+                },
+                "required": ["memory_id", "content"],
+            },
+        ),
+        types.Tool(
+            name="invalidate_edge",
+            description="Remove an active edge between two memories. History is preserved.",
+            inputSchema={
+                "type": "object",
+                "properties": {
+                    "source_id": {"type": "string"},
+                    "target_id": {"type": "string"},
+                    "edge_type": {
+                        "type": "string",
+                        "enum": ["semantic", "temporal", "causal"],
+                        "default": "semantic",
+                    },
+                },
+                "required": ["source_id", "target_id"],
+            },
+        ),
+        types.Tool(
             name="analyze_graph",
             description="Return graph statistics: total memories, edges, orphans, most connected nodes.",
             inputSchema={
@@ -167,8 +204,27 @@ async def call_tool(name: str, arguments: dict) -> list[types.TextContent]:
         )
         return [types.TextContent(type="text", text=json.dumps({"ok": True}))]
 
+    if name == "update_memory":
+        update_memory(
+            conn,
+            memory_id=arguments["memory_id"],
+            content=arguments["content"],
+            memory_type=arguments.get("memory_type"),
+            tags=arguments.get("tags"),
+        )
+        return [types.TextContent(type="text", text=json.dumps({"ok": True}))]
+
     if name == "invalidate_memory":
         invalidate_memory(conn, memory_id=arguments["memory_id"])
+        return [types.TextContent(type="text", text=json.dumps({"ok": True}))]
+
+    if name == "invalidate_edge":
+        invalidate_edge(
+            conn,
+            source_id=arguments["source_id"],
+            target_id=arguments["target_id"],
+            edge_type=arguments.get("edge_type", "semantic"),
+        )
         return [types.TextContent(type="text", text=json.dumps({"ok": True}))]
 
     if name == "diff_memory":

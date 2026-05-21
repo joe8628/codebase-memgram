@@ -41,12 +41,16 @@ CREATE TABLE IF NOT EXISTS memory_edges (
     weight        REAL    NOT NULL,    -- 0.0–1.0
     edge_type     TEXT    NOT NULL,    -- semantic | temporal | causal
     created_at    INTEGER NOT NULL,
-    superseded_at INTEGER,             -- NULL = active edge
-    UNIQUE (source_id, target_id, edge_type)
+    superseded_at INTEGER             -- NULL = active edge
 );
 
 CREATE INDEX IF NOT EXISTS idx_edges_source ON memory_edges (source_id) WHERE superseded_at IS NULL;
 CREATE INDEX IF NOT EXISTS idx_edges_target ON memory_edges (target_id) WHERE superseded_at IS NULL;
+-- Partial unique index: only one active edge per (source, target, type) at a time.
+-- Table-level UNIQUE would block the SCD Type 2 supersede+insert pattern.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_active_edge
+    ON memory_edges (source_id, target_id, edge_type)
+    WHERE superseded_at IS NULL;
 
 CREATE VIEW IF NOT EXISTS memory_edges_active AS
     SELECT * FROM memory_edges WHERE superseded_at IS NULL;
